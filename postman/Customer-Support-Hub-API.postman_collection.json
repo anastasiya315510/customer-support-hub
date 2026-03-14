@@ -1,0 +1,350 @@
+{
+  "info": {
+    "name": "Customer Support Hub API",
+    "description": "Auth (OAuth2 password grant) then use the token for /api/**.\n\n**Setup:**\n1. Set variable `base_url` = `http://localhost:8080` (or your server).\n2. Run any \"Get Token\" request; token is auto-saved to `token` if Tests run.\n\n**Users (from DataLoader):** admin/admin, agent1/agent1, agent2/agent2, customer1/customer1\n\n**Response shapes (DTOs):**\n- Token: `access_token`, `token_type`, `expires_in`\n- Profile: `name`, `email`\n- Customer: `id`, `name`, `email`, `agentId`, `username`?, `initialPassword`? (last only on create)\n- Ticket: `id`, `subject`, `description`, `customerId`, `status` (OPEN|IN_PROGRESS|RESOLVED|CLOSED), `createdAt` (ISO-8601)\n- Errors: `status`, `error`, `message`, `validationErrors`?; OAuth errors: `error`, `error_description`\n\n**Customers:** Every new customer gets a login. Create returns `username` and `initialPassword` (pass to customer once). Optional body: `username`, `password`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Token (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) {",
+                  "  pm.collectionVariables.set('token', json.access_token);",
+                  "  console.log('Token saved to collection variable `token`');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "username", "value": "admin" },
+                { "key": "password", "value": "admin" }
+              ]
+            },
+            "url": "{{base_url}}/oauth2/token",
+            "description": "Get JWT for ADMIN. Token is auto-saved to collection variable `token` if Tests script runs."
+          }
+        },
+        {
+          "name": "Get Token (agent1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('token', json.access_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "username", "value": "agent1" },
+                { "key": "password", "value": "agent1" }
+              ]
+            },
+            "url": "{{base_url}}/oauth2/token",
+            "description": "Get JWT for AGENT (agent1)."
+          }
+        },
+        {
+          "name": "Get Token (agent2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('token', json.access_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "username", "value": "agent2" },
+                { "key": "password", "value": "agent2" }
+              ]
+            },
+            "url": "{{base_url}}/oauth2/token",
+            "description": "Get JWT for AGENT (agent2)."
+          }
+        },
+        {
+          "name": "Get Token (customer1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('token', json.access_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "username", "value": "customer1" },
+                { "key": "password", "value": "customer1" }
+              ]
+            },
+            "url": "{{base_url}}/oauth2/token",
+            "description": "Get JWT for CUSTOMER (customer1)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get my profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/api/profile",
+            "description": "Get current user's profile (AGENT: user name/email; CUSTOMER: linked customer)."
+          }
+        },
+        {
+          "name": "Update my profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"email\": \"updated@example.com\"\n}"
+            },
+            "url": "{{base_url}}/api/profile",
+            "description": "Update own profile. Valid for AGENT and CUSTOMER."
+          }
+        },
+        {
+          "name": "Change my password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"admin\",\n  \"newPassword\": \"newpassword123\"\n}"
+            },
+            "url": "{{base_url}}/api/profile/password",
+            "description": "Change current user's password. Requires currentPassword and newPassword (6–255 chars). Returns 204 on success. Any authenticated user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "Create customer (agent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Inc\",\n  \"email\": \"acme@example.com\"\n}"
+            },
+            "url": "{{base_url}}/api/customers",
+            "description": "AGENT creates a customer (linked to self). A login is always created: username is derived from email (or set via optional \"username\"), password is random (or set via optional \"password\"). Response includes username and initialPassword – pass them to the customer once. ADMIN can pass ?agentId=<id> to assign to another agent."
+          }
+        },
+        {
+          "name": "Create customer with custom login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"username\": \"janedoe\",\n  \"password\": \"welcome123\"\n}"
+            },
+            "url": "{{base_url}}/api/customers",
+            "description": "Optional username and password. If provided, these are used as the customer's login; response still returns initialPassword (the one you sent)."
+          }
+        },
+        {
+          "name": "Create customer (admin, assign agent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Beta Corp\",\n  \"email\": \"beta@example.com\"\n}"
+            },
+            "url": "{{base_url}}/api/customers?agentId=2",
+            "description": "ADMIN only: assign customer to agent with id=2 (e.g. agent1). Response includes username and initialPassword."
+          }
+        },
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/api/customers",
+            "description": "AGENT: own customers. ADMIN: all customers. CUSTOMER: 403. Each customer may have a username (when they have a login)."
+          }
+        },
+        {
+          "name": "Get customer by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/api/customers/1",
+            "description": "Get one customer. Response includes username when customer has a login. Allowed if you are ADMIN, or AGENT (own customer), or CUSTOMER (own profile)."
+          }
+        },
+        {
+          "name": "Update customer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Inc Updated\",\n  \"email\": \"acme-updated@example.com\"\n}"
+            },
+            "url": "{{base_url}}/api/customers/1",
+            "description": "Update customer profile. Same access rules as GET."
+          }
+        },
+        {
+          "name": "Reset customer password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"newcustomer123\"\n}"
+            },
+            "url": "{{base_url}}/api/customers/1/reset-password",
+            "description": "Set a new login password for the customer (by customer id). ADMIN: any customer. AGENT: only own customers. Body: newPassword (6–255 chars). Returns 204 on success."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tickets",
+      "item": [
+        {
+          "name": "Create ticket (customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Cannot login\",\n  \"description\": \"After password reset I get error 500.\"\n}"
+            },
+            "url": "{{base_url}}/api/tickets",
+            "description": "CUSTOMER only. Creates a ticket for the customer linked to the current user."
+          }
+        },
+        {
+          "name": "List my tickets (customer)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/api/tickets",
+            "description": "CUSTOMER: own tickets. AGENT: tickets of assigned customers. ADMIN: all tickets."
+          }
+        },
+        {
+          "name": "List tickets with search (agent)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/api/tickets?search=login",
+            "description": "AGENT: search in subject/description of their customers' tickets."
+          }
+        },
+        {
+          "name": "Get ticket by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/api/tickets/1",
+            "description": "Get one ticket. Response includes status (OPEN, IN_PROGRESS, RESOLVED, CLOSED). Allowed if ADMIN, or AGENT (customer's ticket), or CUSTOMER (own ticket)."
+          }
+        },
+        {
+          "name": "Update ticket status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}"
+            },
+            "url": "{{base_url}}/api/tickets/1/status",
+            "description": "AGENT or ADMIN only. Set ticket status: OPEN, IN_PROGRESS, RESOLVED, CLOSED. Returns updated ticket."
+          }
+        }
+      ]
+    }
+  ]
+}

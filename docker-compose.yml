@@ -1,0 +1,37 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: customer-support-mysql
+    environment:
+      MYSQL_DATABASE: customer_support
+      MYSQL_ROOT_PASSWORD: rootsecret
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "-prootsecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql   # <--- Mount init script
+
+  app:
+    build: .
+    container_name: customer-support-hub
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: customer_support
+      MYSQL_USER: app
+      MYSQL_PASSWORD: appsecret
+      OAUTH2_ISSUER: http://localhost:8080
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql_data:
